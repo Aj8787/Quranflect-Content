@@ -34,6 +34,20 @@ class ContentTest(unittest.TestCase):
             self.assertEqual((24,30),(card['surah'],card['ayah']))
             self.assertEqual(original,(root/'site'/card['image']).read_bytes())
             self.assertEqual(hashlib.sha256(original).hexdigest(),card['sha256'])
+    def test_replacement_keeps_live_date_and_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            (root/'uploads').mkdir()
+            (root/'surah-counts.json').write_text(json.dumps(self.counts))
+            (root/'publisher.json').write_text(json.dumps({'rights': self.data['rights'], 'silentCardIds': ['24-30-001']}))
+            source = root/'uploads/24-30-001.png'
+            Image.new('RGB', (256, 256), 'white').save(source)
+            previous = {'cards': [{'id': source.stem, 'publishedAt': '2026-10-01T00:00:00Z', 'order': 7}]}
+            card = publish.build(root, root/'site', previous)['cards'][0]
+            self.assertEqual('2026-10-01T00:00:00Z', card['publishedAt'])
+            self.assertEqual(7, card['order'])
+            self.assertIs(False, card['sendNotification'])
+
     def test_photo_only_upload_requires_rights_confirmation(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d);(root/'uploads').mkdir()

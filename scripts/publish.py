@@ -71,8 +71,16 @@ def build(root,output,previous=None):
         data=json.loads(metadata.read_text(encoding='utf-8'))
         records.append((data,metadata.parent,metadata.parent/data['image']))
     records+=image_uploads(root)
+    settings_file=root/'publisher.json'
+    settings=json.loads(settings_file.read_text()) if settings_file.exists() else {}
+    silent_ids=settings.get('silentCardIds',[])
+    assert isinstance(silent_ids,list) and all(isinstance(card_id,str) for card_id in silent_ids),'silentCardIds must be a list of card IDs'
+    silent_ids=set(silent_ids)
+    prior={card['id']:card for card in (previous or {}).get('cards',[])}
     seen=set()
     for data,folder,source in records:
+        if data['id'] in prior:
+            data['publishedAt']=prior[data['id']]['publishedAt']
         published=validate_metadata(data,folder,counts)
         assert data['id'] not in seen,'Duplicate card ID'
         seen.add(data['id'])
@@ -84,7 +92,9 @@ def build(root,output,previous=None):
             assert image.format=={'.jpg':'JPEG','.jpeg':'JPEG','.png':'PNG','.webp':'WEBP'}[source.suffix.lower()],'Image extension does not match its format'
             image.verify()
         sha=hashlib.sha256(source.read_bytes()).hexdigest();destination=output/'cards'/data['id']/(sha+source.suffix.lower());destination.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,destination)
-        data['image']=destination.relative_to(output).as_posix();data['sha256']=sha;cards.append(data)
+        data['image']=destination.relative_to(output).as_posix();data['sha256']=sha
+        if data['id'] in silent_ids:data['sendNotification']=False
+        cards.append(data)
     # Prevent accidental extra image uploads from silently being published or ignored.
     declared={source.resolve() for _,_,source in records}
     for image in (root/'cards').rglob('*'):
