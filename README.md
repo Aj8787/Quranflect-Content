@@ -14,7 +14,7 @@ After the one-time setup below:
 
 For two cards of the same ayah, use `24-30-001.jpg` and `24-30-002.jpg`. Keep the same card ID when replacing an existing image. Its original publish date and assigned order carry over, and the edit does not trigger a new-card push. A custom card can also be edited in its existing `cards/<id>/card.json`. The original image bytes are preserved for sharing and downloading. Reference/text masks only affect presentation inside the app.
 
-New card notifications are ON by default for the existing opt-in audiences. For a silent upload, add its filename stem to `silentCardIds` in `publisher.json` in the **same commit** as the upload, for example `"silentCardIds": ["24-30-001"]`. Leave the ID in that list to keep it out of the weekly digest too. Other card IDs keep the default.
+New card notifications are ON by default. For a silent upload, name the image `24-30-001.silent.png` (or `.silent.jpg` / `.silent.webp`), upload it to `uploads`, and commit directly to `main`. The card ID is still `24-30-001`, and the card is excluded from immediate and weekly push. Keep the exact filename when replacing the image. Existing `silentCardIds` entries in `publisher.json` still work.
 
 Complete **publisher.json once** with the actual artwork rights holder, the permission/license covering app display, downloads and sharing, and `redistributionAllowed: true`. It starts unconfirmed so the app never makes up ownership or permissions. The default masks match the approved white-background card layout. For different text placements, use a custom `cards/<id>/card.json` based on `card.example.json` instead. No topic/category is required.
 

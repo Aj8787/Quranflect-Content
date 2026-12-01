@@ -30,11 +30,12 @@ def image_uploads(root):
     assert rights.get('redistributionAllowed') is True and rights.get('owner') and rights.get('license'), 'Complete the one-time artwork rights in publisher.json before uploading photos'
     result=[]
     for source in uploads:
-        match=re.fullmatch(r'([1-9][0-9]{0,2})-([1-9][0-9]{0,2})-([a-z0-9][a-z0-9-]{0,59})',source.stem)
+        card_id=source.stem.removesuffix('.silent')
+        match=re.fullmatch(r'([1-9][0-9]{0,2})-([1-9][0-9]{0,2})-([a-z0-9][a-z0-9-]{0,59})',card_id)
         assert match, 'Name each upload SURAH-AYAH-ID.jpg, for example 24-30-001.jpg'
         date=subprocess.run(['git','log','-1','--format=%aI','--',str(source.relative_to(root))],cwd=root,capture_output=True,text=True).stdout.strip()
         if not date:date=datetime.datetime.fromtimestamp(source.stat().st_mtime,datetime.timezone.utc).isoformat()
-        s,a=int(match[1]),int(match[2]);card_id=source.stem
+        s,a=int(match[1]),int(match[2])
         data={'id':card_id,'title':f'Qur’an {s}:{a}','surah':s,'ayah':a,'image':source.name,'publishedAt':date,'rights':rights}
         for key in ('maskColor','referenceMasks','previewMasks','appMasks'):
             if key in settings:data[key]=settings[key]
@@ -93,7 +94,8 @@ def build(root,output,previous=None):
             image.verify()
         sha=hashlib.sha256(source.read_bytes()).hexdigest();destination=output/'cards'/data['id']/(sha+source.suffix.lower());destination.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,destination)
         data['image']=destination.relative_to(output).as_posix();data['sha256']=sha
-        if data['id'] in silent_ids:data['sendNotification']=False
+        if data['id'] in silent_ids or (source.parent == root/'uploads' and source.stem.endswith('.silent')):
+            data['sendNotification']=False
         cards.append(data)
     # Prevent accidental extra image uploads from silently being published or ignored.
     declared={source.resolve() for _,_,source in records}

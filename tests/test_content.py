@@ -34,6 +34,19 @@ class ContentTest(unittest.TestCase):
             self.assertEqual((24,30),(card['surah'],card['ayah']))
             self.assertEqual(original,(root/'site'/card['image']).read_bytes())
             self.assertEqual(hashlib.sha256(original).hexdigest(),card['sha256'])
+    def test_silent_filename_preserves_card_id_and_disables_push(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            (root/'uploads').mkdir()
+            (root/'surah-counts.json').write_text(json.dumps(self.counts))
+            (root/'publisher.json').write_text(json.dumps({'rights': self.data['rights']}))
+            Image.new('RGB', (256, 256), 'white').save(root/'uploads/24-30-001.silent.png')
+            Image.new('RGB', (256, 256), 'white').save(root/'uploads/24-30-002.png')
+            cards = {card['id']: card for card in publish.build(root, root/'site')['cards']}
+            self.assertEqual({'24-30-001', '24-30-002'}, set(cards))
+            self.assertIs(False, cards['24-30-001']['sendNotification'])
+            self.assertTrue(cards['24-30-002'].get('sendNotification', True))
+
     def test_replacement_keeps_live_date_and_order(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
